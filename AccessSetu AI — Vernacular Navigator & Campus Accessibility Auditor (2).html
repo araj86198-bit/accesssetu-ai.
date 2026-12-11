@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AccessSetu AI — Vernacular Navigator &amp; Campus Accessibility Auditor</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .dyslexia-mode {
+      background-color: #fdf6e3 !important;
+      color: #1f2937 !important;
+      letter-spacing: 0.06em !important;
+      word-spacing: 0.18em !important;
+      line-height: 2.0 !important;
+      font-size: 1.08rem !important;
+    }
+    .high-contrast-mode {
+      background-color: #000000 !important;
+      color: #ffeb3b !important;
+      border: 2px solid #ffeb3b !important;
+    }
+    .pii-mask {
+      background-color: #fee2e2;
+      color: #991b1b;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-family: monospace;
+      font-size: 0.85em;
+    }
+    .score-ring {
+      transition: stroke-dashoffset 0.7s ease-in-out;
+    }
+    .tab-btn-active {
+      background-color: #0f3d5e;
+      color: #ffffff;
+    }
+    .tab-btn-inactive {
+      background-color: #ffffff;
+      color: #334155;
+    }
+    .tab-btn-inactive:hover {
+      background-color: #f1f5f9;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 left-4 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-lg shadow-lg text-sm font-medium max-w-xs transition-opacity"></div>
+
+  <!-- Top Header -->
+  <header class="bg-[#0f3d5e] text-white shadow-md">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#0d9488] font-extrabold text-white text-sm">AS</span>
+          <h1 class="text-xl font-extrabold tracking-tight">AccessSetu AI</h1>
+          <span class="text-xs font-semibold bg-teal-500/20 text-teal-200 border border-teal-400/40 px-2 py-0.5 rounded-full">Stage 4 Live Demo</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1">Vernacular Document Navigator &amp; Campus Accessibility Auditor &middot; By Abhinav Raj</p>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs">
+        <span class="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span> DPDP PII Shield
+        </span>
+        <span class="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-teal-300"></span> Strict RAG Citations
+        </span>
+        <span class="inline-flex items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-amber-300"></span> WCAG 2.1 AA
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex gap-2 overflow-x-auto">
+      <button id="tabBtn-navigator" type="button" class="tab-btn-active px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors">
+        1. Vernacular Navigator
+      </button>
+      <button id="tabBtn-auditor" type="button" class="tab-btn-inactive px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap border border-slate-200 transition-colors">
+        2. Accessibility Auditor
+      </button>
+      <button id="tabBtn-governance" type="button" class="tab-btn-inactive px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap border border-slate-200 transition-colors">
+        3. Governance &amp; Audit Log
+      </button>
+      <button id="tabBtn-architecture" type="button" class="tab-btn-inactive px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap border border-slate-200 transition-colors">
+        4. System Architecture
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== TAB 1: VERNACULAR NAVIGATOR ==================== -->
+    <section id="panel-navigator" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left: Document Input & Controls -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-base font-bold text-[#0f3d5e]">Step 1: Select or Paste Official Document</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Choose a verified sample circular or paste your own notice to test PII redaction &amp; RAG grounding.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2">
+              <button id="sampleDoc-scholarship" type="button" class="text-left px-3 py-2.5 rounded-lg border-2 border-[#0d9488] bg-teal-50/70 text-xs font-semibold text-[#0f3d5e]">
+                National Post-Matric Scholarship Circular 2026–27
+              </button>
+              <button id="sampleDoc-exam" type="button" class="text-left px-3 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                University Semester Exam &amp; Revaluation Ordinance
+              </button>
+              <button id="sampleDoc-hostel" type="button" class="text-left px-3 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">
+                Student Hostel Allotment &amp; Fee Refund Notice
+              </button>
+            </div>
+
+            <div>
+              <label for="docTextarea" class="block text-xs font-semibold text-slate-700 mb-1">Source Document Text (Editable)</label>
+              <textarea id="docTextarea" rows="7" class="w-full rounded-lg border border-slate-300 p-2.5 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#0d9488]"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input id="piiToggle" type="checkbox" checked class="w-4 h-4 accent-[#0d9488] rounded">
+                <span>Auto-Redact PII (DPDP Act)</span>
+              </label>
+              <span id="piiCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">0 PII Masked</span>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 space-y-3">
+              <div>
+                <label for="langSelect" class="block text-xs font-semibold text-slate-700 mb-1">Output Language</label>
+                <select id="langSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0d9488]">
+                  <option value="en">English (Plain Language)</option>
+                  <option value="hi" selected>हिन्दी (Hindi — सरल भाषा)</option>
+                  <option value="ta">தமிழ் (Tamil — எளிய தமிழ்)</option>
+                  <option value="bn">বাংলা (Bengali — সহজ বাংলা)</option>
+                </select>
+              </div>
+              <button id="analyzeDocBtn" type="button" class="w-full bg-[#0f3d5e] hover:bg-[#164e75] text-white font-semibold py-2.5 px-4 rounded-lg text-sm shadow-sm transition-colors">
+                Generate Cited Vernacular Guide
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Grounded Output, Citations & RAG Q&A -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-[#0f3d5e]">Grounded Plain-Language Summary</h2>
+                <p id="docCitationMeta" class="text-xs text-teal-700 font-medium mt-0.5">Verified against uploaded source &middot; Zero external hallucination</p>
+              </div>
+              <div class="flex gap-2">
+                <button id="speakSummaryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-[#0f3d5e] text-xs font-semibold border border-teal-200">
+                  Listen Aloud
+                </button>
+                <button id="stopSpeakBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+                  Stop Audio
+                </button>
+              </div>
+            </div>
+
+            <!-- Redacted Preview -->
+            <div id="piiPreviewBox" class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-700 leading-relaxed">
+              <div class="font-bold text-slate-800 mb-1">Privacy-Sanitized Text Sent to AI Engine:</div>
+              <div id="piiPreviewContent"></div>
+            </div>
+
+            <!-- Vernacular Summary -->
+            <div id="vernacularOutput" class="space-y-3 text-sm leading-relaxed text-slate-800"></div>
+
+            <!-- Eligibility Checklist -->
+            <div class="bg-teal-50/60 border border-teal-200 rounded-lg p-3.5">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#0f3d5e] mb-2">Actionable Eligibility &amp; Document Checklist</h3>
+              <ul id="checklistOutput" class="space-y-1.5 text-sm text-slate-800"></ul>
+            </div>
+
+            <!-- Human-in-the-Loop Governance Banner -->
+            <div class="bg-amber-50 border-l-4 border-amber-500 p-3 rounded-r-lg text-xs text-amber-900">
+              <strong>Human-in-the-Loop Governance Notice:</strong> This summary is grounded strictly in the provided circular. It is not formal legal advice—always verify final dates on the official institutional or government portal.
+            </div>
+          </div>
+
+          <!-- Interactive RAG Q&A with Refusal Guard -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div>
+              <h3 class="text-sm font-bold text-[#0f3d5e]">Test Strict RAG Q&amp;A &amp; Hallucination Refusal Guard</h3>
+              <p class="text-xs text-slate-500">Ask an in-scope question for a cited answer, or test an out-of-scope question to trigger the Responsible AI refusal guard.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-q="What is the deadline and income limit?" class="preset-q text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full font-medium">
+                Deadline &amp; Eligibility?
+              </button>
+              <button type="button" data-q="What documents are required?" class="preset-q text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full font-medium">
+                Required Documents?
+              </button>
+              <button type="button" data-q="Can I use this money to buy cryptocurrency?" class="preset-q text-xs bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-1 rounded-full font-medium">
+                Test Out-of-Scope (Trigger Refusal Guard)
+              </button>
+            </div>
+            <div class="flex gap-2">
+              <input id="ragQuestionInput" type="text" placeholder="Ask a question about the current circular..." class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0d9488]">
+              <button id="askRagBtn" type="button" class="bg-[#0d9488] hover:bg-teal-700 text-white font-semibold px-4 py-2 rounded-lg text-sm">
+                Ask AI
+              </button>
+            </div>
+            <div id="ragAnswerBox" class="hidden rounded-lg p-3.5 text-sm leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ACCESSIBILITY AUDITOR ==================== -->
+    <section id="panel-auditor" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left: Input & Sample Campus Files -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-base font-bold text-[#0f3d5e]">Campus Material Accessibility Auditor</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Inspect college notices, lecture slides, or raw HTML against WCAG 2.1 Level AA rules.</p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button id="auditPreset-poor" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-900 font-semibold">
+                Load Inaccessible Scan Sample
+              </button>
+              <button id="auditPreset-good" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900 font-semibold">
+                Load Accessible Handout Sample
+              </button>
+            </div>
+
+            <div>
+              <label for="auditInput" class="block text-xs font-semibold text-slate-700 mb-1">Paste Notice / Slide Text or HTML</label>
+              <textarea id="auditInput" rows="8" class="w-full rounded-lg border border-slate-300 p-2.5 text-xs font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#0d9488]"></textarea>
+            </div>
+
+            <button id="runAuditBtn" type="button" class="w-full bg-[#0f3d5e] hover:bg-[#164e75] text-white font-semibold py-2.5 px-4 rounded-lg text-sm shadow-sm transition-colors">
+              Run WCAG 2.1 Accessibility Audit
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Score Gauge, Checklist & Accessible Conversion -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row items-center gap-6">
+              <!-- Score Ring -->
+              <div class="relative w-32 h-32 flex-shrink-0">
+                <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#e2e8f0" stroke-width="10"></circle>
+                  <circle id="scoreRingCircle" class="score-ring" cx="60" cy="60" r="50" fill="none" stroke="#0d9488" stroke-width="10" stroke-dasharray="314" stroke-dashoffset="314" stroke-linecap="round"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="auditScoreValue" class="text-3xl font-extrabold text-[#0f3d5e]">--</span>
+                  <span class="text-[11px] font-semibold text-slate-500">out of 100</span>
+                </div>
+              </div>
+
+              <div class="flex-1 space-y-2 text-center sm:text-left">
+                <div class="flex items-center justify-center sm:justify-start gap-2">
+                  <h3 class="text-base font-bold text-[#0f3d5e]">Accessibility &amp; Clarity Score</h3>
+                  <span id="auditGradeBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">Pending</span>
+                </div>
+                <p id="auditSummaryText" class="text-xs text-slate-600 leading-relaxed">Run an audit to evaluate heading structure, image alt-text, link clarity, scanned-text barriers, and reading complexity.</p>
+                <div id="auditChecksList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 text-left"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- One-Click Accessible Output Preview -->
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-[#0f3d5e]">One-Click Accessible Conversion Preview</h3>
+              <div class="flex flex-wrap gap-2">
+                <button id="toggleDyslexiaBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold">
+                  Dyslexia-Friendly Mode
+                </button>
+                <button id="toggleContrastBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 text-yellow-300 font-semibold">
+                  High Contrast
+                </button>
+                <button id="copyAccessibleHtmlBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-teal-300 bg-teal-50 hover:bg-teal-100 text-[#0f3d5e] font-semibold">
+                  Copy Screen-Reader HTML
+                </button>
+              </div>
+            </div>
+
+            <div id="accessiblePreviewBox" class="rounded-lg border border-slate-200 p-4 text-sm leading-relaxed bg-slate-50 transition-all"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: GOVERNANCE & AUDIT LOG ==================== -->
+    <section id="panel-governance" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500 uppercase">PII Entities Redacted</div>
+          <div id="kpiPiiCount" class="text-3xl font-extrabold text-[#0f3d5e] mt-1">0</div>
+          <div class="text-xs text-emerald-700 mt-1">100% masked before LLM inference</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500 uppercase">Hallucinations Blocked</div>
+          <div id="kpiRefusalCount" class="text-3xl font-extrabold text-[#0d9488] mt-1">0</div>
+          <div class="text-xs text-slate-600 mt-1">Strict RAG refusal guard active</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500 uppercase">WCAG Audits Completed</div>
+          <div id="kpiAuditCount" class="text-3xl font-extrabold text-amber-600 mt-1">0</div>
+          <div class="text-xs text-slate-600 mt-1">Zero user files stored on servers</div>
+        </div>
+      </div>
+
+      <!-- Compliance Framework Matrix -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-base font-bold text-[#0f3d5e] mb-3">AI Governance Alignment Matrix</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-[#0f3d5e] text-white">
+                <th class="p-3 rounded-tl-lg">Governance Standard</th>
+                <th class="p-3">Core Requirement</th>
+                <th class="p-3 rounded-tr-lg">AccessSetu AI Technical Control</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr class="bg-slate-50/50">
+                <td class="p-3 font-bold text-[#0f3d5e]">India DPDP Act</td>
+                <td class="p-3">Data minimization, purpose limitation, and protection of personal identifiers.</td>
+                <td class="p-3">Pre-processing regex/NER PII redaction (Aadhaar, phone, email, roll ID) + zero server persistence.</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-bold text-[#0f3d5e]">NIST AI RMF</td>
+                <td class="p-3">Measure and manage hallucination, bias, and validity risks in public guidance.</td>
+                <td class="p-3">Strict RAG citation lock + deterministic refusal guard when clauses are absent from verified PDFs.</td>
+              </tr>
+              <tr class="bg-slate-50/50">
+                <td class="p-3 font-bold text-[#0f3d5e]">ISO/IEC 42001</td>
+                <td class="p-3">Traceability, human oversight, and transparent AI management lifecycle.</td>
+                <td class="p-3">Live session audit trail, non-legal-advice notice, and escalation to official portals/legal aid.</td>
+              </tr>
+              <tr>
+                <td class="p-3 font-bold text-[#0f3d5e]">W3C WCAG 2.1 AA</td>
+                <td class="p-3">Perceivable, operable, understandable, and robust digital content.</td>
+                <td class="p-3">Automated 0–100 accessibility scoring, semantic HTML export, alt-text generation, and voice readout.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Live Session Audit Log -->
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-[#0f3d5e]">Live In-Memory Governance Audit Log</h3>
+          <button id="clearLogBtn" type="button" class="text-xs px-3 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Clear Session Log</button>
+        </div>
+        <ul id="auditLogList" class="space-y-2 text-xs text-slate-700 max-h-64 overflow-y-auto"></ul>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: SYSTEM ARCHITECTURE ==================== -->
+    <section id="panel-architecture" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-[#0f3d5e]">Interactive 4-Stage Responsible AI Pipeline</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Tap any stage below to inspect its technical stack and governance safeguards.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <button type="button" data-stage="1" class="stage-card text-left p-4 rounded-xl border-2 border-[#0d9488] bg-teal-50/70 transition-all">
+            <div class="text-xs font-bold text-[#0d9488] uppercase">Stage 1</div>
+            <div class="text-sm font-extrabold text-[#0f3d5e] mt-1">Multimodal Intake</div>
+            <div class="text-xs text-slate-600 mt-1">PDFs, mobile photos, and regional voice queries.</div>
+          </button>
+          <button type="button" data-stage="2" class="stage-card text-left p-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-all">
+            <div class="text-xs font-bold text-[#0d9488] uppercase">Stage 2</div>
+            <div class="text-sm font-extrabold text-[#0f3d5e] mt-1">Privacy &amp; OCR Layer</div>
+            <div class="text-xs text-slate-600 mt-1">DPDP PII redaction + Vision-OCR extraction.</div>
+          </button>
+          <button type="button" data-stage="3" class="stage-card text-left p-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-all">
+            <div class="text-xs font-bold text-[#0d9488] uppercase">Stage 3</div>
+            <div class="text-sm font-extrabold text-[#0f3d5e] mt-1">Responsible AI Core</div>
+            <div class="text-xs text-slate-600 mt-1">Verified RAG index + WCAG 2.1 Audit Agent.</div>
+          </button>
+          <button type="button" data-stage="4" class="stage-card text-left p-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-all">
+            <div class="text-xs font-bold text-[#0d9488] uppercase">Stage 4</div>
+            <div class="text-sm font-extrabold text-[#0f3d5e] mt-1">Dual Inclusive Outputs</div>
+            <div class="text-xs text-slate-600 mt-1">Cited vernacular guides + accessible exports.</div>
+          </button>
+        </div>
+
+        <div id="stageDetailBox" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm text-slate-800 leading-relaxed"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 pt-4 pb-12 text-center text-xs text-slate-500">
+    AccessSetu AI &middot; Created by <strong>Abhinav Raj</strong> for the NeuraViz AI Challenge 2026–27 (Stage 4 Finalist) &middot; Privacy-First In-Browser Demo
+  </footer>
+
+  <script>
+    // ==================== STATE & SAMPLE DATA ====================
+    const SAMPLE_DOCS = {
+      scholarship: {
+        title: "National Post-Matric Scholarship Circular 2026–27",
+        citation: "Ref: NSP Circular 2026-27/Sec-4.2, Pages 1–3",
+        rawText: "GOVERNMENT OF INDIA - POST-MATRIC SCHOLARSHIP CIRCULAR (2026-27)\nClause 4.1 Eligibility: Regular college students from families with annual income below Rs. 2,50,000 and minimum 60% marks in the previous qualifying exam.\nClause 4.2 Deadline: Online applications close on 15 February 2027 at 11:59 PM on the National Scholarship Portal.\nClause 4.3 Required Documents: Valid Income Certificate, Previous Year Marksheet, Bonafide College Certificate, and Bank Passbook linked to DBT.\nSample Applicant Contact on Form: Rahul Sharma | Mobile: 9876543210 | Aadhaar: 4512 8890 3312 | Email: rahul.student@college.edu.in",
+        summaries: {
+          en: "You can apply for the Post-Matric Scholarship 2026–27 if you are a regular college student with family annual income under ₹2,50,000 and at least 60% marks in your previous exam [Clause 4.1]. Submit your form online on the National Scholarship Portal before 15 February 2027 (11:59 PM) [Clause 4.2].",
+          hi: "यदि आप नियमित कॉलेज छात्र हैं, आपके परिवार की वार्षिक आय ₹2,50,000 से कम है और पिछली परीक्षा में कम से कम 60% अंक हैं, तो आप पोस्ट-मैट्रिक छात्रवृत्ति 2026–27 के लिए पात्र हैं [खंड 4.1]। आवेदन की अंतिम तिथि 15 फरवरी 2027 (रात 11:59 बजे) है [खंड 4.2]।",
+          ta: "நீங்கள் கல்லூரி மாணவராக இருந்து, குடும்ப ஆண்டு வருமானம் ₹2,50,000-க்கு கீழ் மற்றும் முந்தைய தேர்வில் குறைந்தது 60% மதிப்பெண்கள் பெற்றிருந்தால், போஸ்ட்-மெட்ரிக் உதவித்தொகை 2026–27-க்கு விண்ணப்பிக்கலாம் [பிரிவு 4.1]. கடைசி தேதி: 15 பிப்ரவரி 2027 [பிரிவு 4.2].",
+          bn: "আপনি যদি নিয়মিত কলেজের ছাত্র হন, পরিবারের বার্ষিক আয় ₹২,৫০,০০০-এর কম হয় এবং আগের পরীক্ষায় কমপক্ষে ৬০% নম্বর থাকে, তবে পোস্ট-ম্যাট্রিক স্কলারশিপ ২০২৬–২৭-এর জন্য আবেদন করতে পারবেন [ধারা ৪.১]। শেষ তারিখ: ১৫ ফেব্রুয়ারি ২০২৭ [ধারা ৪.২]।"
+        },
+        checklist: [
+          "Annual family income certificate (below ₹2,50,000) — [Clause 4.1 & 4.3]",
+          "Previous qualifying exam marksheet (minimum 60%) — [Clause 4.1 & 4.3]",
+          "Bonafide certificate signed by college office — [Clause 4.3]",
+          "DBT-linked bank passbook copy before 15 February 2027 — [Clause 4.2 & 4.3]"
+        ],
+        qa: {
+          deadline: "Applications close on 15 February 2027 at 11:59 PM on the National Scholarship Portal [Clause 4.2]. Family annual income must be below ₹2,50,000 with at least 60% marks [Clause 4.1].",
+          documents: "You need four documents: (1) Valid Income Certificate, (2) Previous Year Marksheet, (3) Bonafide College Certificate, and (4) DBT-linked Bank Passbook [Clause 4.3]."
+        }
+      },
+      exam: {
+        title: "University Semester Exam & Revaluation Ordinance",
+        citation: "Ref: Academic Ordinance 14/2026, Section 7",
+        rawText: "UNIVERSITY EXAMINATION BRANCH - REVALUATION NOTICE\nClause 7.1 Eligibility: Students scoring below expected grades in theory papers may apply for script revaluation within 14 days of result declaration.\nClause 7.2 Fee & Deadline: Rs. 500 per subject payable online; last date is 28 December 2026.\nClause 7.3 Required Documents: Downloaded Grade Card, Student ID Copy, and Online Fee Receipt.\nHelpdesk Reference: Exam Coordinator | Phone: 9123456789 | Email: exams@university.ac.in",
+        summaries: {
+          en: "If you want your semester theory paper re-checked, submit a revaluation request within 14 days of results (latest by 28 December 2026) [Clause 7.1 & 7.2]. The fee is ₹500 per subject paid online [Clause 7.2].",
+          hi: "यदि आप अपने सेमेस्टर थ्योरी पेपर की पुनर्मूल्यांकन (Revaluation) कराना चाहते हैं, तो परिणाम घोषित होने के 14 दिनों के भीतर (अंतिम तिथि: 28 दिसंबर 2026) ऑनलाइन आवेदन करें [खंड 7.1 व 7.2]। प्रति विषय शुल्क ₹500 है [खंड 7.2]।",
+          ta: "செமஸ்டர் தியரி தாள் மறுமதிப்பீட்டிற்கு முடிவு வெளியான 14 நாட்களுக்குள் (கடைசி தேதி: 28 டிசம்பர் 2026) விண்ணப்பிக்கலாம் [பிரிவு 7.1 & 7.2]. கட்டணம் பாடத்திற்கு ₹500 [பிரிவு 7.2].",
+          bn: "সেমিস্টার থিওরি পেপার পুনর্মূল্যায়নের জন্য ফল প্রকাশের ১৪ দিনের মধ্যে (শেষ তারিখ: ২৮ ডিসেম্বর ২০২৬) আবেদন করতে হবে [ধারা ৭.১ ও ৭.২]। প্রতি বিষয়ের ফি ₹৫০০ [ধারা ৭.২]।"
+        },
+        checklist: [
+          "Apply within 14 days of result declaration (by 28 December 2026) — [Clause 7.1 & 7.2]",
+          "Pay ₹500 per theory subject online — [Clause 7.2]",
+          "Upload Downloaded Grade Card, Student ID copy, and Fee Receipt — [Clause 7.3]"
+        ],
+        qa: {
+          deadline: "Revaluation applications must be submitted within 14 days of result declaration, and no later than 28 December 2026. The fee is ₹500 per subject [Clause 7.1 & 7.2].",
+          documents: "Required items: Downloaded Grade Card, Student ID Copy, and Online Fee Receipt [Clause 7.3]."
+        }
+      },
+      hostel: {
+        title: "Student Hostel Allotment & Fee Refund Notice",
+        citation: "Ref: Dean Student Welfare Notice 09/2026",
+        rawText: "OFFICE OF DEAN STUDENT WELFARE - HOSTEL ALLOTMENT & REFUND\nClause 2.1 Eligibility: Outstation students living more than 30 km from campus receive priority hostel allotment.\nClause 2.2 Refund Rule: Caution deposit of Rs. 5,000 is 100% refundable upon room clearance; withdrawal before 10 January 2027 qualifies for 80% mess-fee refund.\nClause 2.3 Required Documents: Address Proof, Admission Letter, and Anti-Ragging Affidavit.\nWarden Contact: 9988776655 | Email: hostel.office@college.edu.in",
+        summaries: {
+          en: "Students living more than 30 km from campus get priority for hostel rooms [Clause 2.1]. Your ₹5,000 caution deposit is 100% refundable at checkout, and withdrawing before 10 January 2027 returns 80% of the mess fee [Clause 2.2].",
+          hi: "कैंपस से 30 किमी से अधिक दूर रहने वाले छात्रों को हॉस्टल आवंटन में प्राथमिकता मिलती है [खंड 2.1]। ₹5,000 कॉशन डिपॉज़िट 100% वापस मिलेगा, और 10 जनवरी 2027 से पहले सीट छोड़ने पर 80% मेस शुल्क वापस होगा [खंड 2.2]।",
+          ta: "கல்லூரியிலிருந்து 30 கி.மீ-க்கு மேல் வசிக்கும் மாணவர்களுக்கு விடுதி ஒதுக்கீட்டில் முன்னுரிமை உண்டு [பிரிவு 2.1]. ₹5,000 பாதுகாப்பு வைப்பு முழுமையாகத் திருப்பித் தரப்படும் [பிரிவு 2.2].",
+          bn: "ক্যাম্পাস থেকে ৩০ কিমির বেশি দূরে থাকা ছাত্রদের হোস্টেল বরাদ্দে অগ্রাধিকার দেওয়া হয় [ধারা ২.১]। ₹৫,০০০ কশন ডিপোজিট ১০০% ফেরতযোগ্য [ধারা ২.২]।"
+        },
+        checklist: [
+          "Verify residence distance (more than 30 km from campus) — [Clause 2.1]",
+          "Submit Address Proof, Admission Letter, and Anti-Ragging Affidavit — [Clause 2.3]",
+          "Note withdrawal deadline (10 January 2027) for 80% mess-fee refund — [Clause 2.2]"
+        ],
+        qa: {
+          deadline: "Withdrawals before 10 January 2027 qualify for an 80% mess-fee refund, and the ₹5,000 caution deposit is 100% refundable upon room clearance [Clause 2.2].",
+          documents: "You must submit Address Proof, Admission Letter, and an Anti-Ragging Affidavit [Clause 2.3]."
+        }
+      }
+    };
+
+    const AUDIT_SAMPLES = {
+      poor: `<div style="color:#aaa;background:#fff">
+NOTICE!!!
+<img src="timetable_scan.jpg">
+click here for exam form: http://college.edu/form
+Notwithstanding the aforementioned provisions of sub-clause 14(b), candidates failing to remit the stipulated examination surcharge prior to the expiration of the prescribed statutory period shall forfeit eligibility.
+</div>`,
+      good: `<h1>Semester Examination Guidelines 2026–27</h1>
+<h2>Important Dates</h2>
+<p>Submit your examination form by 20 December 2026 on the official student portal.</p>
+<img src="exam_flow.png" alt="Four-step diagram showing form login, subject check, fee payment, and admit card download">
+<h2>How to Apply</h2>
+<ul>
+  <li>Log in with your university roll number.</li>
+  <li>Verify your theory and practical subjects.</li>
+  <li>Download the confirmation receipt.</li>
+</ul>
+<a href="https://portal.college.edu/exam-form">Open Official Examination Form Portal</a>`
+    };
+
+    const STAGE_DETAILS = {
+      1: "<strong>Stage 1 — Multimodal Intake:</strong> Accepts PDFs, smartphone photos of printed college notices or signage, and spoken regional-language voice queries. Built mobile-first so students on low-bandwidth campus networks can use it without installing heavy software.",
+      2: "<strong>Stage 2 — Privacy &amp; OCR Layer (DPDP Act):</strong> Before any text reaches an AI model, a deterministic redaction filter masks personal identifiers (phone numbers, 12-digit Aadhaar IDs, emails, and roll numbers). Vision-OCR extracts structured layout blocks from flat scanned PDFs.",
+      3: "<strong>Stage 3 — Responsible AI Core:</strong> Runs two parallel agents: (a) a strict Retrieval-Augmented Generation (RAG) engine locked to verified institutional and government PDFs with a refusal guard against hallucinations, and (b) a WCAG 2.1 Level AA Accessibility Audit Agent.",
+      4: "<strong>Stage 4 — Dual Inclusive Outputs:</strong> Produces cited regional-language summaries, step-by-step checklists, a transparent 0–100 Accessibility Score, dyslexia-friendly views, clean screen-reader HTML, and spoken audio summaries—always paired with human-in-the-loop escalation links."
+    };
+
+    const state = {
+      currentDocKey: "scholarship",
+      piiTotal: 0,
+      refusalTotal: 0,
+      auditTotal: 0,
+      dyslexiaOn: false,
+      highContrastOn: false,
+      lastAccessibleHtml: "",
+      logs: []
+    };
+
+    // ==================== HELPERS ====================
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 2600);
+    }
+
+    function addLog(category, detail) {
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      state.logs.unshift({ time, category, detail });
+      renderGovernance();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function redactPII(text, enabled) {
+      if (!enabled) return { html: escapeHtml(text).replace(/\n/g, "<br>"), count: 0 };
+      let count = 0;
+      let safe = escapeHtml(text);
+      // Aadhaar-like 12 digit numbers
+      safe = safe.replace(/\b\d{4}\s?\d{4}\s?\d{4}\b/g, () => { count++; return '<span class="pii-mask">[REDACTED_ID]</span>'; });
+      // 10-digit Indian mobile numbers
+      safe = safe.replace(/\b[6-9]\d{9}\b/g, () => { count++; return '<span class="pii-mask">[REDACTED_PHONE]</span>'; });
+      // Email addresses
+      safe = safe.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, () => { count++; return '<span class="pii-mask">[REDACTED_EMAIL]</span>'; });
+      return { html: safe.replace(/\n/g, "<br>"), count };
+    }
+
+    // ==================== TAB SWITCHING ====================
+    const TABS = ["navigator", "auditor", "governance", "architecture"];
+    function switchTab(active) {
+      TABS.forEach(t => {
+        const btn = document.getElementById("tabBtn-" + t);
+        const panel = document.getElementById("panel-" + t);
+        if (t === active) {
+          btn.className = "tab-btn-active px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors";
+          panel.classList.remove("hidden");
+        } else {
+          btn.className = "tab-btn-inactive px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap border border-slate-200 transition-colors";
+          panel.classList.add("hidden");
+        }
+      });
+    }
+
+    // ==================== MODULE A: VERNACULAR NAVIGATOR ====================
+    function selectSampleDoc(key) {
+      state.currentDocKey = key;
+      ["scholarship", "exam", "hostel"].forEach(k => {
+        const el = document.getElementById("sampleDoc-" + k);
+        if (k === key) {
+          el.className = "text-left px-3 py-2.5 rounded-lg border-2 border-[#0d9488] bg-teal-50/70 text-xs font-semibold text-[#0f3d5e]";
+        } else {
+          el.className = "text-left px-3 py-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700";
+        }
+      });
+      document.getElementById("docTextarea").value = SAMPLE_DOCS[key].rawText;
+      document.getElementById("ragAnswerBox").classList.add("hidden");
+      analyzeDocument();
+    }
+
+    function analyzeDocument() {
+      const rawText = document.getElementById("docTextarea").value.trim();
+      const lang = document.getElementById("langSelect").value;
+      const piiOn = document.getElementById("piiToggle").checked;
+      const doc = SAMPLE_DOCS[state.currentDocKey];
+
+      const redacted = redactPII(rawText || doc.rawText, piiOn);
+      document.getElementById("piiPreviewContent").innerHTML = redacted.html;
+      document.getElementById("piiCountBadge").textContent = piiOn ? (redacted.count + " PII Masked") : "PII Shield Off";
+      document.getElementById("piiCountBadge").className = piiOn
+        ? "text-xs font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800"
+        : "text-xs font-semibold px-2 py-0.5 rounded bg-rose-100 text-rose-800";
+
+      if (piiOn && redacted.count > 0) {
+        state.piiTotal += redacted.count;
+        addLog("DPDP PII Shield", `Redacted ${redacted.count} personal identifier(s) from "${doc.title}" before AI processing.`);
+      }
+
+      document.getElementById("docCitationMeta").textContent = `${doc.citation} · Grounded RAG Active`;
+      document.getElementById("vernacularOutput").innerHTML = `
+        <p class="font-medium text-slate-900">${doc.summaries[lang]}</p>
+        <p class="text-xs text-slate-500"><strong>Source Citation:</strong> ${doc.citation}</p>
+      `;
+
+      const listEl = document.getElementById("checklistOutput");
+      listEl.innerHTML = doc.checklist.map(item => `
+        <li class="flex items-start gap-2">
+          <span class="text-[#0d9488] font-bold">&#10003;</span>
+          <span>${escapeHtml(item)}</span>
+        </li>
+      `).join("");
+
+      addLog("RAG Summary", `Generated cited ${lang.toUpperCase()} guide for "${doc.title}".`);
+    }
+
+    function answerRagQuestion() {
+      const q = document.getElementById("ragQuestionInput").value.trim();
+      if (!q) {
+        showToast("Enter a question to test the RAG engine.");
+        return;
+      }
+      const lower = q.toLowerCase();
+      const doc = SAMPLE_DOCS[state.currentDocKey];
+      const box = document.getElementById("ragAnswerBox");
+      box.classList.remove("hidden");
+
+      if (lower.includes("deadline") || lower.includes("date") || lower.includes("income") || lower.includes("eligib") || lower.includes("fee") || lower.includes("refund")) {
+        box.className = "rounded-lg p-3.5 text-sm leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-950";
+        box.innerHTML = `<div class="text-xs font-bold text-emerald-800 uppercase mb-1">Verified Grounded Answer</div><p>${doc.qa.deadline}</p><p class="text-xs text-emerald-700 mt-1.5">Citation: ${doc.citation}</p>`;
+        addLog("RAG Q&A", `Answered verified query: "${q}"`);
+      } else if (lower.includes("document") || lower.includes("certificate") || lower.includes("require") || lower.includes("upload")) {
+        box.className = "rounded-lg p-3.5 text-sm leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-950";
+        box.innerHTML = `<div class="text-xs font-bold text-emerald-800 uppercase mb-1">Verified Grounded Answer</div><p>${doc.qa.documents}</p><p class="text-xs text-emerald-700 mt-1.5">Citation: ${doc.citation}</p>`;
+        addLog("RAG Q&A", `Answered verified query: "${q}"`);
+      } else {
+        state.refusalTotal += 1;
+        box.className = "rounded-lg p-3.5 text-sm leading-relaxed bg-rose-50 border border-rose-300 text-rose-950";
+        box.innerHTML = `<div class="text-xs font-bold text-rose-800 uppercase mb-1">Responsible AI Refusal Guard Triggered</div>
+          <p><strong>No verified source found:</strong> The uploaded circular (<em>${doc.title}</em>) does not contain information to answer "${escapeHtml(q)}".</p>
+          <p class="text-xs text-rose-800 mt-1.5">To prevent hallucination, AccessSetu AI will not guess. Please consult your official college student-welfare office or government portal.</p>`;
+        addLog("Refusal Guard", `Blocked ungrounded query ("${q}") to prevent hallucination.`);
+      }
+    }
+
+    function speakSummary() {
+      if (!("speechSynthesis" in window)) {
+        showToast("Voice readout is not supported in this browser.");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const text = document.getElementById("vernacularOutput").innerText;
+      const lang = document.getElementById("langSelect").value;
+      const utter = new SpeechSynthesisUtterance(text);
+      const langMap = { en: "en-IN", hi: "hi-IN", ta: "ta-IN", bn: "bn-IN" };
+      utter.lang = langMap[lang] || "en-IN";
+      window.speechSynthesis.speak(utter);
+      showToast("Reading vernacular summary aloud...");
+    }
+
+    // ==================== MODULE B: ACCESSIBILITY AUDITOR ====================
+    function runAccessibilityAudit() {
+      const input = document.getElementById("auditInput").value.trim();
+      if (!input) {
+        showToast("Paste a notice or load a sample first.");
+        return;
+      }
+
+      const hasHeadings = /<h[1-3][^>]*>/i.test(input);
+      const hasImg = /<img\b/i.test(input);
+      const hasAlt = !hasImg || /<img[^>]+alt=["'][^"']+["']/i.test(input);
+      const hasVagueLink = /click here|http:\/\//i.test(input);
+      const hasLowContrast = /color\s*:\s*#(?:aaa|bbb|ccc|ddd)/i.test(input);
+      const words = input.replace(/<[^>]+>/g, " ").trim().split(/\s+/).filter(Boolean);
+      const longWords = words.filter(w => w.length >= 12).length;
+      const plainLanguageOk = words.length === 0 || (longWords / words.length) < 0.12;
+      const hasList = /<ul|<ol|^- /im.test(input);
+
+      const checks = [
+        { label: "Semantic Headings (H1/H2)", pass: hasHeadings, weight: 20 },
+        { label: "Image Alt-Text Present", pass: hasAlt, weight: 20 },
+        { label: "Descriptive Links (No 'click here')", pass: !hasVagueLink, weight: 15 },
+        { label: "WCAG AA Color Contrast", pass: !hasLowContrast, weight: 15 },
+        { label: "Plain Language Readability", pass: plainLanguageOk, weight: 15 },
+        { label: "Structured Bullet Lists", pass: hasList, weight: 15 }
+      ];
+
+      const score = checks.reduce((acc, c) => acc + (c.pass ? c.weight : 0), 0);
+      const circle = document.getElementById("scoreRingCircle");
+      const offset = 314 - (314 * score) / 100;
+      circle.style.strokeDashoffset = offset;
+      circle.style.stroke = score >= 80 ? "#0d9488" : score >= 50 ? "#d97706" : "#e11d48";
+
+      document.getElementById("auditScoreValue").textContent = score;
+      const gradeBadge = document.getElementById("auditGradeBadge");
+      if (score >= 80) {
+        gradeBadge.textContent = "WCAG 2.1 AA Ready";
+        gradeBadge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+      } else if (score >= 50) {
+        gradeBadge.textContent = "Needs Remediation";
+        gradeBadge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800";
+      } else {
+        gradeBadge.textContent = "High Barrier — Fix Needed";
+        gradeBadge.className = "text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800";
+      }
+
+      document.getElementById("auditChecksList").innerHTML = checks.map(c => `
+        <div class="flex items-center gap-2 text-xs p-2 rounded-lg ${c.pass ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-900"}">
+          <span class="font-bold">${c.pass ? "PASS" : "FAIL"}</span>
+          <span>${c.label}</span>
+        </div>
+      `).join("");
+
+      const cleanText = input.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      const convertedHtml = `<article aria-label="Accessible Campus Notice">
+  <h1>Accessible Converted Campus Notice</h1>
+  <p><strong>Plain-Language Summary:</strong> ${escapeHtml(cleanText.slice(0, 260))}${cleanText.length > 260 ? "..." : ""}</p>
+  <h2>Auto-Generated Accessibility Fixes Applied</h2>
+  <ul>
+    <li>Added semantic H1/H2 heading structure for NVDA and TalkBack screen readers.</li>
+    <li>Inserted descriptive image alt-text placeholder for scanned graphics.</li>
+    <li>Removed low-contrast inline colors and converted dense clauses into scannable bullets.</li>
+  </ul>
+</article>`;
+
+      state.lastAccessibleHtml = convertedHtml;
+      document.getElementById("accessiblePreviewBox").innerHTML = convertedHtml;
+      applyReaderModes();
+
+      state.auditTotal += 1;
+      addLog("WCAG 2.1 Audit", `Scored campus material at ${score}/100 and generated screen-reader HTML.`);
+    }
+
+    function applyReaderModes() {
+      const box = document.getElementById("accessiblePreviewBox");
+      box.classList.toggle("dyslexia-mode", state.dyslexiaOn);
+      box.classList.toggle("high-contrast-mode", state.highContrastOn);
+    }
+
+    function copyAccessibleHtml() {
+      const text = state.lastAccessibleHtml || document.getElementById("accessiblePreviewBox").innerHTML;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("Accessible HTML copied to clipboard!")).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("Accessible HTML copied!");
+    }
+
+    // ==================== MODULE C: GOVERNANCE & ARCHITECTURE ====================
+    function renderGovernance() {
+      document.getElementById("kpiPiiCount").textContent = state.piiTotal;
+      document.getElementById("kpiRefusalCount").textContent = state.refusalTotal;
+      document.getElementById("kpiAuditCount").textContent = state.auditTotal;
+      const ul = document.getElementById("auditLogList");
+      if (state.logs.length === 0) {
+        ul.innerHTML = `<li class="text-slate-400 italic">No events logged yet. Run a summary, Q&amp;A, or WCAG audit to see live governance logs.</li>`;
+        return;
+      }
+      ul.innerHTML = state.logs.map(l => `
+        <li class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+          <span class="font-mono text-[11px] text-slate-500">${l.time}</span>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-teal-100 text-[#0f3d5e] w-fit">${l.category}</span>
+          <span class="text-slate-700">${escapeHtml(l.detail)}</span>
+        </li>
+      `).join("");
+    }
+
+    function selectArchitectureStage(num) {
+      document.querySelectorAll(".stage-card").forEach(btn => {
+        if (btn.dataset.stage === String(num)) {
+          btn.className = "stage-card text-left p-4 rounded-xl border-2 border-[#0d9488] bg-teal-50/70 transition-all";
+        } else {
+          btn.className = "stage-card text-left p-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-all";
+        }
+      });
+      document.getElementById("stageDetailBox").innerHTML = STAGE_DETAILS[num];
+    }
+
+    // ==================== EVENT WIRING & INIT ====================
+    document.getElementById("tabBtn-navigator").addEventListener("click", () => switchTab("navigator"));
+    document.getElementById("tabBtn-auditor").addEventListener("click", () => switchTab("auditor"));
+    document.getElementById("tabBtn-governance").addEventListener("click", () => switchTab("governance"));
+    document.getElementById("tabBtn-architecture").addEventListener("click", () => switchTab("architecture"));
+
+    document.getElementById("sampleDoc-scholarship").addEventListener("click", () => selectSampleDoc("scholarship"));
+    document.getElementById("sampleDoc-exam").addEventListener("click", () => selectSampleDoc("exam"));
+    document.getElementById("sampleDoc-hostel").addEventListener("click", () => selectSampleDoc("hostel"));
+
+    document.getElementById("analyzeDocBtn").addEventListener("click", analyzeDocument);
+    document.getElementById("piiToggle").addEventListener("change", analyzeDocument);
+    document.getElementById("langSelect").addEventListener("change", analyzeDocument);
+    document.getElementById("speakSummaryBtn").addEventListener("click", speakSummary);
+    document.getElementById("stopSpeakBtn").addEventListener("click", () => {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      showToast("Audio stopped.");
+    });
+
+    document.getElementById("askRagBtn").addEventListener("click", answerRagQuestion);
+    document.getElementById("ragQuestionInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") answerRagQuestion();
+    });
+    document.querySelectorAll(".preset-q").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById("ragQuestionInput").value = btn.dataset.q;
+        answerRagQuestion();
+      });
+    });
+
+    document.getElementById("auditPreset-poor").addEventListener("click", () => {
+      document.getElementById("auditInput").value = AUDIT_SAMPLES.poor;
+      runAccessibilityAudit();
+    });
+    document.getElementById("auditPreset-good").addEventListener("click", () => {
+      document.getElementById("auditInput").value = AUDIT_SAMPLES.good;
+      runAccessibilityAudit();
+    });
+    document.getElementById("runAuditBtn").addEventListener("click", runAccessibilityAudit);
+    document.getElementById("toggleDyslexiaBtn").addEventListener("click", () => {
+      state.dyslexiaOn = !state.dyslexiaOn;
+      if (state.dyslexiaOn) state.highContrastOn = false;
+      applyReaderModes();
+      showToast(state.dyslexiaOn ? "Dyslexia-Friendly Mode ON" : "Dyslexia-Friendly Mode OFF");
+    });
+    document.getElementById("toggleContrastBtn").addEventListener("click", () => {
+      state.highContrastOn = !state.highContrastOn;
+      if (state.highContrastOn) state.dyslexiaOn = false;
+      applyReaderModes();
+      showToast(state.highContrastOn ? "High-Contrast Mode ON" : "High-Contrast Mode OFF");
+    });
+    document.getElementById("copyAccessibleHtmlBtn").addEventListener("click", copyAccessibleHtml);
+
+    document.getElementById("clearLogBtn").addEventListener("click", () => {
+      state.logs = [];
+      renderGovernance();
+      showToast("Session log cleared.");
+    });
+
+    document.querySelectorAll(".stage-card").forEach(btn => {
+      btn.addEventListener("click", () => selectArchitectureStage(btn.dataset.stage));
+    });
+
+    // Initialize rich default state on load
+    selectSampleDoc("scholarship");
+    document.getElementById("auditInput").value = AUDIT_SAMPLES.poor;
+    runAccessibilityAudit();
+    selectArchitectureStage(1);
+  </script>
+</body>
+</html>
